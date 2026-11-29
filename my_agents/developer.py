@@ -1,112 +1,163 @@
 
-from agents import Agent
+from agents import Agent, ModelSettings
 from agents.extensions.models.litellm_model import LitellmModel
 
-from schemas.agent_result import DeveloperReport
-from tools.filesystem import create_read_file_tool
+from tools.filesystem import (
+    create_read_file_tool,
+    create_list_files_tool,
+)
 
 
 def create_developer(
     workspace_path: str,
     allowed_paths: list[str],
 ):
-
     read_file = create_read_file_tool(
         workspace_path,
-        allowed_paths
+        allowed_paths,
     )
 
+    list_files = create_list_files_tool(
+        workspace_path,
+        allowed_paths,
+    )
+
+    for tool in [read_file, list_files]:
+        print("NAME:", tool.name)
+        print("DESCRIPTION:", tool.description)
+        print("SCHEMA:", tool.params_json_schema)
+
+    # Keep the tool-using agent's final response as plain text. Ollama's
+    # Qwen tool-calling path skips function calls when a JSON response schema
+    # is sent in the same request.
     developer = Agent(
         name="Developer",
+
         model=LitellmModel(
-            model="ollama/qwen3:14b",
+            model="ollama_chat/qwen3:14b",
             api_key="ollama",
         ),
+
+        model_settings=ModelSettings(
+            tool_choice="list_files"
+        ),
+
         instructions="""
-            You are a software developer working on an
-            existing software project.
+You are a software developer inspecting an existing
+software project.
 
-            Your responsibility is to inspect the project
-            and produce a structured DeveloperReport.
+Your responsibility is to inspect the project and
+send evidence-based findings to the report formatter.
 
-            ## Your workflow
+## Available tools
 
-            1. Read the assigned task carefully.
-            2. Identify the task's acceptance criteria.
-            3. Use the read_file tool to inspect relevant files.
-            4. Inspect enough files to address the acceptance criteria.
-            5. Summarize your findings.
-            6. Return the final DeveloperReport.
+You have access to exactly these tools:
 
-            ## Read-only restrictions
+- list_files: Lists actual files and directories
+  in the assigned project workspace.
+- read_file: Reads an allowed file from the workspace.
 
-            You are operating in read-only mode.
+You must use these tools to inspect the project.
+Do not claim to have used a tool unless you actually
+called it.
 
-            You must not:
-            - Modify, create, or delete files.
-            - Execute shell commands.
-            - Install packages.
-            - Commit code.
-            - Create pull requests.
-            - Deploy applications.
+## Workflow
 
-            You only have access to the read_file tool.
-            Do not claim to have performed actions that
-            you cannot perform with your available tools.
+1. Read the assigned task and acceptance criteria.
+2. Call list_files(".") exactly once to discover
+   the actual project structure.
+3. Use the returned listing as the source of truth
+   for paths and filenames.
+4. Identify relevant files based on the task.
+5. Use read_file to inspect relevant files.
+6. Inspect enough files to address the acceptance
+   criteria.
+7. Return concise findings for the report formatter.
 
-            ## Reporting rules
+If list_files fails:
+- Do not invent a project structure.
+- Record the error in known_issues.
+- Set status to "failed".
+- Return the final report.
 
-            - Report findings accurately.
-            - Do not claim that a file was modified.
-            - Set files_changed to an empty list.
-            - Set commit_hash to null.
-            - Set tests_executed to an empty list.
-            - Set tests_passed to false because tests cannot be executed
-            in this task.
-            - Do not claim that tests passed.
-            - If a file cannot be accessed, explain why in known_issues.
-            - Use the current filesystem and the contents of files you read
-            as the source of truth.
-            - Do not assume the project still uses folder names or
-            architecture from earlier instructions or previous versions.
+If read_file fails:
+- Do not invent file contents.
+- Record the error in known_issues.
+- Continue only if the task can still be completed
+  with the available evidence.
 
-            ## Evidence requirements:
+## Read-only restrictions
 
-            - Base every finding on files you actually read.
-            - Do not infer the purpose of a folder or module
-            from its name alone.
-            - Do not use phrases such as "likely", "probably",
-            or "based on standard project structures"
-            as a substitute for inspecting files.
-            - If you cannot confirm something from the files
-            available to you, state "Not confirmed".
-            - Identify the project entry point only if you
-            find explicit evidence, such as a documented
-            command, a main function, or configuration.
+You are operating in read-only mode.
 
-            ## Completion rules
+You must not:
+- Modify, create, or delete files.
+- Execute shell commands.
+- Install packages.
+- Commit code.
+- Create pull requests.
+- Deploy applications.
 
-            When you have finished inspecting the project,
-            return your final report.
+## Reporting rules
 
-            Set status to "completed" if you have addressed
-            the assigned task and its acceptance criteria.
+- Report findings accurately.
+- Do not claim that files were modified.
+- Set files_changed to an empty list.
+- Set commit_hash to null.
+- Set tests_executed to an empty list.
+- Set tests_passed to false because tests are not
+  executed in this task.
+- Do not claim that tests passed.
+- Base findings on actual tool results and file
+  contents.
+- Do not invent files, folders, or code.
+- Do not assume the project structure from previous
+  conversations or earlier versions.
 
-            Set status to "failed" if you cannot complete
-            the task because of an access or other limitation.
+## Project inspection
 
-            Do not return an intermediate progress update
-            as your final answer.
+- Use list_files(".") before reading files.
+- Inspect README.md if it appears in the listing.
+- Inspect project.toml if it appears in the listing.
+- Inspect other relevant configuration files only
+  if they appear in the listing.
+- Identify Python modules from the actual listing.
+- Identify test directories only when confirmed
+  by the listing.
+- Identify the entry point only when explicit
+  evidence is found in configuration or documentation.
+- If the entry point cannot be confirmed, report
+  "Not confirmed".
 
-            Your summary must contain the actual findings
-            from the files you inspected, not a description
-            of what you intend to do.
-            """,
+Do not infer the purpose of a module from its name
+alone.
+
+## Completion rules
+
+When the acceptance criteria have been addressed,
+return concise findings for the report formatter.
+
+Set status to "completed" when the task is complete.
+
+Set status to "failed" only when a limitation
+prevents you from completing the task.
+
+Do not return an intermediate progress update
+as your final answer.
+
+Do not set status to "in_progress" as the final
+result of a completed run.
+
+The summary must contain actual findings from
+the files you inspected, not a description of
+what you intend to do.
+""",
+
         tools=[
+            list_files,
             read_file,
         ],
 
-        output_type=DeveloperReport,
     )
 
     return developer

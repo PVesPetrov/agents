@@ -4,7 +4,7 @@ import sys
 from pathlib import Path
 
 from my_agents.developer import create_developer
-from agents import Runner
+from my_agents.report_formatter import run_with_developer_report
 
 from schemas.task import AgentTask
 
@@ -63,7 +63,7 @@ async def main():
             "Identify the main project folders",
             "Identify the main Python modules",
             "Identify the test directories",
-            "Identify the project entry point",
+            "Identify the project entry point when documented",
         ],
 
         repository="agent-platform",
@@ -72,11 +72,12 @@ async def main():
 
         allowed_paths=[
             "README.md",
-            "pyproject.toml",
-            "agents",
+            "project.toml",
+            "my_agents",
             "schemas",
             "tools",
             "orchestrator",
+            "tests",
         ],
 
         prohibited_actions=[
@@ -91,12 +92,10 @@ async def main():
         allowed_paths=task.allowed_paths,
     )
 
-    result = await Runner.run(
+    report = await run_with_developer_report(
         developer,
         task.model_dump_json(),
     )
-
-    report = result.final_output
 
     print(
         report.model_dump_json(indent=2)
