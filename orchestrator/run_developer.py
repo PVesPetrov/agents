@@ -19,32 +19,7 @@ if str(ROOT) not in sys.path:
 
 
 # --------------------------------------------------
-# 2. Load our project Developer agent
-# --------------------------------------------------
-
-
-# developer_file = ROOT / "agents" / "developer.py"
-
-# spec = importlib.util.spec_from_file_location(
-#     "project_developer",
-#     developer_file,
-# )
-
-# developer_module = importlib.util.module_from_spec(
-#     spec
-# )
-
-# sys.modules["project_developer"] = developer_module
-
-# spec.loader.exec_module(developer_module)
-
-# create_developer = (
-#     developer_module.create_developer
-# )
-
-
-# --------------------------------------------------
-# 3. Run the Developer
+# 2. Run the Developer
 # --------------------------------------------------
 
 async def main():
