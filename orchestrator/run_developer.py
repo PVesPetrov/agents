@@ -1,12 +1,6 @@
 import asyncio
-# import importlib.util
 import sys
 from pathlib import Path
-
-from my_agents.developer import create_developer
-from my_agents.report_formatter import run_with_developer_report
-
-from schemas.task import AgentTask
 
 # --------------------------------------------------
 # 1. Locate the project root
@@ -16,6 +10,10 @@ ROOT = Path(__file__).resolve().parents[1]
 
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
+
+from my_agents.developer import create_developer
+from my_agents.report_formatter import run_with_developer_report
+from schemas.task import AgentTask
 
 
 # --------------------------------------------------

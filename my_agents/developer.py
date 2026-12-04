@@ -34,7 +34,7 @@ def create_developer(
         name="Developer",
 
         model=LitellmModel(
-            model="ollama_chat/qwen3:14b",
+            model="ollama_chat/gemma4:12b",
             api_key="ollama",
         ),
 
