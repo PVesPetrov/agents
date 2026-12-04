@@ -1,6 +1,8 @@
+import time
+
 """Shared structured report formatting for tool-using agents."""
 
-from agents import Agent, Runner
+from agents import Agent, Runner, ModelSettings
 from agents.items import ToolCallItem, ToolCallOutputItem
 from agents.extensions.models.litellm_model import LitellmModel
 
@@ -14,6 +16,12 @@ def create_developer_report_formatter() -> Agent:
         model=LitellmModel(
             model="ollama_chat/qwen3:14b",
             api_key="ollama",
+        ),
+
+        model_settings=ModelSettings(
+            extra_body={
+                "think": False
+            }
         ),
         instructions="""
 You format project inspection evidence as a DeveloperReport.
@@ -36,8 +44,15 @@ async def run_with_developer_report(
     task_input: str,
 ) -> DeveloperReport:
     """Run a tool-using agent, then format its actual tool evidence."""
+
+    start = time.perf_counter()
     inspection = await Runner.run(agent, task_input)
 
+    print(
+        f"DEVELOPER AGENT TIME: "
+        f"{time.perf_counter() - start:.2f}s"
+    )
+    
     calls_by_id = {
         item.raw_item.call_id: (
             f"{item.raw_item.name}({item.raw_item.arguments})"
@@ -61,12 +76,18 @@ async def run_with_developer_report(
         )
 
     formatter = create_developer_report_formatter()
+    start = time.perf_counter()
     formatted = await Runner.run(
         formatter,
         "Task:\n"
         f"{task_input}\n\n"
         "Actual tool results:\n"
         + "\n".join(tool_evidence),
+    )
+
+    print(
+        f"REPORT FORMATTER TIME: "
+        f"{time.perf_counter() - start:.2f}s"
     )
 
     if not isinstance(formatted.final_output, DeveloperReport):

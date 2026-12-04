@@ -34,12 +34,15 @@ def create_developer(
         name="Developer",
 
         model=LitellmModel(
-            model="ollama_chat/gemma4:12b",
+            model="ollama_chat/qwen3:14b",
             api_key="ollama",
         ),
 
         model_settings=ModelSettings(
-            tool_choice="list_files"
+            tool_choice="list_files",
+            extra_body={
+              "think": False
+            }
         ),
 
         instructions="""
