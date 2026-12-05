@@ -1,17 +1,18 @@
 {
-    "task_id": "TASK-LIST-FOLDERS",
-    "title": "List project folders",
-    "description": "Inspect the project workspace and list its folders.",
+    "task_id": "TASK-HELLO-WORLD-FILE",
+    "title": "Create a Hello World Python file",
+    "description": "Create tests/hello_world.py with a Python program that prints Hello, World!.",
     "acceptance_criteria": [
-        "Use the list_files tool to inspect the project workspace",
-        "List the project folders accurately",
-        "Do not invent folders or inspect outside the workspace"
+        "Create the file tests/hello_world.py",
+        "The file contains valid Python code",
+        "Running the file prints exactly Hello, World!",
+        "Do not modify files outside the tests directory"
     ],
     "repository": "agent-platform",
     "workspace_path": "/Users/pvp/code/agentic-ai/agents-project",
-    "allowed_paths": ["."],
+    "allowed_paths": ["tests"],
     "prohibited_actions": [
-        "Do not modify, create, or delete files",
+        "Do not modify, create, or delete files outside tests",
         "Do not execute shell commands",
         "Do not access paths outside the workspace"
     ]

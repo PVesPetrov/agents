@@ -33,3 +33,6 @@ branch for one example task.
 For local smoke tests, `schemas/task.json` is the default task when the runner
 is started without arguments. Production callers should provide their own task
 file or pipe task JSON on stdin.
+
+Generated reports and the default SQLite handoff database belong under the
+project's ignored `temp/` directory. Do not commit generated run artifacts.

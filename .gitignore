@@ -63,6 +63,7 @@ db.sqlite3
 db.sqlite3-journal
 agent_runs.sqlite3
 agent_runs.sqlite3-*
+temp/
 
 # Flask stuff:
 instance/

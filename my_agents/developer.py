@@ -5,6 +5,7 @@ from agents.extensions.models.litellm_model import LitellmModel
 from tools.filesystem import (
     create_read_file_tool,
     create_list_files_tool,
+    create_write_file_tool,
 )
 
 
@@ -22,7 +23,12 @@ def create_developer(
         allowed_paths,
     )
 
-    for tool in [read_file, list_files]:
+    write_file = create_write_file_tool(
+        workspace_path,
+        allowed_paths,
+    )
+
+    for tool in [read_file, list_files, write_file]:
         print("NAME:", tool.name)
         print("DESCRIPTION:", tool.description)
         print("SCHEMA:", tool.params_json_schema)
@@ -54,6 +60,7 @@ You have access to exactly these tools:
 - list_files: Lists actual files and directories
   in the assigned project workspace.
 - read_file: Reads an allowed file from the workspace.
+- write_file: Creates or replaces an allowed text file.
 
 Use tools when needed to gather evidence or make progress.
 Do not claim to have used a tool unless you actually called it.
@@ -95,6 +102,7 @@ If read_file fails:
         tools=[
             list_files,
             read_file,
+            write_file,
         ],
 
     )

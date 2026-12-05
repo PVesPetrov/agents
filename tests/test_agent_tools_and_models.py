@@ -14,6 +14,7 @@ from schemas.task import AgentTask
 from tools.filesystem import (
     create_list_files_tool,
     create_read_file_tool,
+    create_write_file_tool,
 )
 
 
@@ -78,10 +79,39 @@ def test_read_file_is_exact_and_respects_allowed_paths(tmp_path: Path):
         invoke(tool, {"path": "../secret.txt"})
 
 
+def test_write_file_writes_allowed_files_only(tmp_path: Path):
+    allowed = tmp_path / "allowed"
+    allowed.mkdir()
+    (tmp_path / "secret").mkdir()
+    tool = create_write_file_tool(str(tmp_path), ["allowed"])
+
+    assert invoke(
+        tool,
+        {"path": "allowed/created.py", "content": "print('hello')\n"},
+    ) == "Wrote allowed/created.py"
+    assert (allowed / "created.py").read_text() == "print('hello')\n"
+
+    with pytest.raises(PermissionError, match="not allowed"):
+        invoke(
+            tool,
+            {"path": "secret/blocked.py", "content": "private"},
+        )
+
+    with pytest.raises(PermissionError, match="outside workspace"):
+        invoke(
+            tool,
+            {"path": "../outside.py", "content": "private"},
+        )
+
+
 def test_developer_exposes_both_required_tools(tmp_path: Path):
     agent = create_developer(str(tmp_path), ["allowed"])
 
-    assert {tool.name for tool in agent.tools} == {"list_files", "read_file"}
+    assert {tool.name for tool in agent.tools} == {
+        "list_files",
+        "read_file",
+        "write_file",
+    }
     assert "assigned task" in agent.instructions
     assert "allowed paths" in agent.instructions
     assert "prohibited" in agent.instructions

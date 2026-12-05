@@ -4,6 +4,66 @@ from pathlib import Path
 from agents.decorators import tool
 
 
+def create_write_file_tool(
+    workspace_path: str,
+    allowed_paths: list[str],
+):
+    """Create a tool that writes files only inside allowed workspace paths."""
+    workspace = Path(workspace_path).resolve()
+    allowed = [
+        (workspace / path).resolve()
+        for path in allowed_paths
+    ]
+
+    def is_allowed(path: Path) -> bool:
+        return any(
+            path == allowed_path
+            or path.is_relative_to(allowed_path)
+            for allowed_path in allowed
+        )
+
+    @tool
+    def write_file(path: str, content: str) -> str:
+        """
+        Create or replace an allowed text file.
+
+        Parent directories must already exist. The tool never creates
+        directories and never follows a path outside the workspace.
+
+        Args:
+            path: Relative path to the file.
+            content: Complete UTF-8 text content to write.
+        """
+        requested_path = (workspace / path).resolve()
+
+        print("WRITE_FILE TOOL ENTERED:", repr(path), flush=True)
+
+        if not requested_path.is_relative_to(workspace):
+            raise PermissionError(
+                "Access outside workspace denied"
+            )
+
+        if not is_allowed(requested_path):
+            raise PermissionError(
+                f"Access to {path} is not allowed"
+            )
+
+        if requested_path.exists() and not requested_path.is_file():
+            raise IsADirectoryError(
+                f"Path is not a file: {path}"
+            )
+
+        if not requested_path.parent.is_dir():
+            raise FileNotFoundError(
+                f"Parent directory not found: {requested_path.parent}"
+            )
+
+        requested_path.write_text(content, encoding="utf-8")
+        return f"Wrote {path}"
+
+    return write_file
+
+
 def create_read_file_tool(
     workspace_path: str,
     allowed_paths: list[str],

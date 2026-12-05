@@ -8,6 +8,7 @@ from pathlib import Path
 # --------------------------------------------------
 
 ROOT = Path(__file__).resolve().parents[1]
+OUTPUT_DIR = ROOT / "temp"
 
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
@@ -61,7 +62,7 @@ async def main():
     parser.add_argument("task", nargs="?", help="AgentTask JSON file or - for stdin")
     parser.add_argument(
         "--db",
-        default="agent_runs.sqlite3",
+        default=None,
         help="SQLite database used to persist task and result handoffs",
     )
     parser.add_argument(
@@ -72,10 +73,13 @@ async def main():
     task_source = args.task or str(ROOT / "schemas" / "task.json")
 
     task = load_task([sys.argv[0], task_source])
-    report = await run_task(task, TaskStore(args.db))
+    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+    database_path = args.db or str(OUTPUT_DIR / "agent_runs.sqlite3")
+    report = await run_task(task, TaskStore(database_path))
     report_json = report.model_dump_json(indent=2)
-    if args.output:
-        Path(args.output).write_text(report_json + "\n", encoding="utf-8")
+    output_path = Path(args.output) if args.output else OUTPUT_DIR / f"{task.task_id}.json"
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    output_path.write_text(report_json + "\n", encoding="utf-8")
     print(report_json)
 
 
