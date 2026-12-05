@@ -1,0 +1,18 @@
+{
+    "task_id": "TASK-LIST-FOLDERS",
+    "title": "List project folders",
+    "description": "Inspect the project workspace and list its folders.",
+    "acceptance_criteria": [
+        "Use the list_files tool to inspect the project workspace",
+        "List the project folders accurately",
+        "Do not invent folders or inspect outside the workspace"
+    ],
+    "repository": "agent-platform",
+    "workspace_path": "/Users/pvp/code/agentic-ai/agents-project",
+    "allowed_paths": ["."],
+    "prohibited_actions": [
+        "Do not modify, create, or delete files",
+        "Do not execute shell commands",
+        "Do not access paths outside the workspace"
+    ]
+}
